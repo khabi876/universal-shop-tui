@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-ssr/
+src-tauri/target/
+
+# Local environment & secrets
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.jks
+serviceAccountKey*.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Local database & backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+backups/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

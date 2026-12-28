@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #eef0eb;
+  --surface: #f7f8f4;
+  --surface-raised: #f9faf6;
+  --text-primary: #202720;
+  --text-secondary: #727b72;
+  --accent: #267a52;
+  --accent-hover: #1f6946;
+  --accent-foreground: #f7f8f4;
+  --border: #dce2da;
+  --danger: #b43c3c;
+  --warning: #a66a16;
+  --success: #267a52;
+
+  /* Restrained Claymorphism shadows (light) */
+  --shadow-clay: -3px -3px 8px rgba(255, 255, 255, 0.85), 4px 4px 10px rgba(32, 39, 32, 0.08);
+  --shadow-clay-sm: -2px -2px 5px rgba(255, 255, 255, 0.8), 2px 2px 6px rgba(32, 39, 32, 0.07);
+  --shadow-clay-inset: inset 2px 2px 5px rgba(32, 39, 32, 0.08), inset -2px -2px 5px rgba(255, 255, 255, 0.75);
+}
+
+.dark {
+  --bg: #171b19;
+  --surface: #202622;
+  --surface-raised: #252d28;
+  --text-primary: #edf2ec;
+  --text-secondary: #a1ada3;
+  --accent: #72c99a;
+  --accent-hover: #8ad7aa;
+  --accent-foreground: #171b19;
+  --border: #303b34;
+  --danger: #e27d7d;
+  --warning: #e0b05c;
+  --success: #72c99a;
+
+  /* Restrained Claymorphism shadows (dark) */
+  --shadow-clay: -2px -2px 6px rgba(255, 255, 255, 0.03), 4px 4px 12px rgba(0, 0, 0, 0.42);
+  --shadow-clay-sm: -1px -1px 4px rgba(255, 255, 255, 0.03), 2px 2px 7px rgba(0, 0, 0, 0.36);
+  --shadow-clay-inset: inset 2px 2px 5px rgba(0, 0, 0, 0.38), inset -1px -1px 3px rgba(255, 255, 255, 0.04);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-primary);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.clay-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-clay);
+}
+
+.clay-raised {
+  background-color: var(--surface-raised);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-clay-sm);
+}
+
+.clay-inset {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-clay-inset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

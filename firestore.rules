@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Universal Shop TUI — Spark-compatible Firestore Security Rules
+// Strictly enforces shop isolation, active terminal checks, and prevents self-role escalation.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function memberDoc(shopId) {
+      return get(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid));
+    }
+
+    function isShopMember(shopId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid))
+        && memberDoc(shopId).data.isActive == true;
+    }
+
+    function isShopAdmin(shopId) {
+      return isShopMember(shopId) && memberDoc(shopId).data.role == 'admin';
+    }
+
+    function isActiveTerminal(shopId, terminalId) {
+      return exists(/databases/$(database)/documents/shops/$(shopId)/terminals/$(terminalId))
+        && get(/databases/$(database)/documents/shops/$(shopId)/terminals/$(terminalId)).data.status == 'active';
+    }
+
+    // Central control: shop metadata
+    match /shops/{shopId} {
+      allow read: if isShopMember(shopId);
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isShopAdmin(shopId);
+      allow delete: if false;
+
+      // Members (users cannot escalate their own role)
+      match /members/{uid} {
+        allow read: if isShopMember(shopId);
+        allow create: if isShopAdmin(shopId)
+          || (isSignedIn() && uid == request.auth.uid
+              && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid);
+        allow update: if isShopAdmin(shopId)
+          && !(uid == request.auth.uid && request.resource.data.role != resource.data.role);
+        allow delete: if false;
+      }
+
+      // Terminals (revoked terminals cannot reconnect or update themselves)
+      match /terminals/{terminalId} {
+        allow read: if isShopMember(shopId);
+        allow create: if isShopAdmin(shopId);
+        allow update: if isShopAdmin(shopId);
+        allow delete: if false;
+      }
+
+      // Activation keys (hashed only, never plaintext)
+      match /activation_keys/{keyHash} {
+        allow read: if isShopAdmin(shopId);
+        allow create, update: if isShopAdmin(shopId);
+        allow delete: if isShopAdmin(shopId) && resource.data.status == 'unused';
+      }
+
+      // Business data collections (products, customers, suppliers, inventory, etc.)
+      match /{collectionName}/{docId} {
+        allow read: if isShopMember(shopId)
+          && collectionName in ['products', 'categories', 'customers', 'suppliers', 'inventory', 'settings'];
+        allow write: if isShopMember(shopId)
+          && collectionName in ['products', 'categories', 'customers', 'suppliers', 'inventory', 'settings']
+          && request.resource.data.terminalId is string
+          && isActiveTerminal(shopId, request.resource.data.terminalId);
+      }
+
+      // Immutable financial ledger collections (append-only)
+      match /sales/{saleId} {
+        allow read: if isShopMember(shopId);
+        allow create: if isShopMember(shopId)
+          && request.resource.data.terminalId is string
+          && isActiveTerminal(shopId, request.resource.data.terminalId);
+        allow update, delete: if false;
+      }
+
+      match /udhaar_transactions/{txId} {
+        allow read: if isShopMember(shopId);
+        allow create: if isShopMember(shopId)
+          && request.resource.data.terminalId is string
+          && isActiveTerminal(shopId, request.resource.data.terminalId);
+        allow update, delete: if false;
+      }
+
+      match /audit_logs/{logId} {
+        allow read: if isShopAdmin(shopId);
+        allow create: if isShopMember(shopId);
+        allow update, delete: if false;
+      }
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
