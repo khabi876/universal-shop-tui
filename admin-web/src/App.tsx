@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { KeyRound, ShieldCheck, Trash2, MonitorSmartphone, LogOut, RefreshCw } from 'lucide-react';
+import { KeyRound, ShieldCheck, Trash2, MonitorSmartphone, LogOut, RefreshCw, AlertCircle } from 'lucide-react';
 
 interface KeyRow {
   id: string;
@@ -22,43 +22,88 @@ interface TerminalRow {
 }
 
 export default function App() {
-  const [apiUrl, setApiUrl] = React.useState(() => sessionStorage.getItem('admin_api_url') || 'http://127.0.0.1:8787');
-  const [token, setToken] = React.useState(() => sessionStorage.getItem('admin_token') || '');
-  const [signedIn, setSignedIn] = React.useState(false);
+  const [token, setToken] = React.useState(() => sessionStorage.getItem('admin_session') || '');
+  const [username, setUsername] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [signedIn, setSignedIn] = React.useState(Boolean(sessionStorage.getItem('admin_session')));
 
   const [keys, setKeys] = React.useState<KeyRow[]>([]);
   const [terminals, setTerminals] = React.useState<TerminalRow[]>([]);
+  const [apiNotice, setApiNotice] = React.useState<string | null>(null);
   const [shopName, setShopName] = React.useState('');
   const [maxTerminals, setMaxTerminals] = React.useState('3');
   const [expiresDays, setExpiresDays] = React.useState('');
   const [issuedKey, setIssuedKey] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
 
   const authHeaders = React.useMemo(
     () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }),
     [token],
   );
 
-  const loadOverview = React.useCallback(async () => {
+  const loadOverview = React.useCallback(async (overrideToken?: string) => {
+    const activeToken = overrideToken ?? token;
+    if (!activeToken) return;
     setError(null);
-    const res = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/admin/overview`, { headers: authHeaders });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'Unauthorized');
+    setApiNotice(null);
+    try {
+      const res = await fetch('/api/proxy?path=/v1/admin/overview', {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        sessionStorage.removeItem('admin_session');
+        setToken('');
+        setSignedIn(false);
+        setError('Session expired. Please sign in again.');
+        return;
+      }
+      if (data.notConfigured) {
+        setApiNotice(data.error);
+        return;
+      }
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'Failed to load data.');
+        return;
+      }
+      setKeys(data.keys || []);
+      setTerminals(data.terminals || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Network error.');
     }
-    setKeys(data.keys || []);
-    setTerminals(data.terminals || []);
-    setSignedIn(true);
-    sessionStorage.setItem('admin_api_url', apiUrl);
-    sessionStorage.setItem('admin_token', token);
-  }, [apiUrl, authHeaders, token]);
+  }, [token]);
+
+  React.useEffect(() => {
+    if (signedIn && token) {
+      void loadOverview();
+    }
+  }, [signedIn, token, loadOverview]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    setLoading(true);
     try {
-      await loadOverview();
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'Invalid username or password.');
+        return;
+      }
+      sessionStorage.setItem('admin_session', data.token);
+      setToken(data.token);
+      setPassword('');
+      setSignedIn(true);
+      await loadOverview(data.token);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed');
+      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -67,7 +112,7 @@ export default function App() {
     setError(null);
     setIssuedKey(null);
     try {
-      const res = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/admin/keys`, {
+      const res = await fetch('/api/proxy?path=/v1/admin/keys', {
         method: 'POST',
         headers: authHeaders,
         body: JSON.stringify({
@@ -77,17 +122,20 @@ export default function App() {
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || 'Create failed');
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'Could not create activation key.');
+        return;
+      }
       setIssuedKey(data.plaintext_key_once);
       setShopName('');
       await loadOverview();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create key');
+      setError(err instanceof Error ? err.message : 'Failed to create key.');
     }
   };
 
   const handleRevoke = async (id: string) => {
-    await fetch(`${apiUrl.replace(/\/$/, '')}/v1/admin/terminals/${id}/revoke`, {
+    await fetch(`/api/proxy?path=${encodeURIComponent(`/v1/admin/terminals/${id}/revoke`)}`, {
       method: 'POST',
       headers: authHeaders,
     });
@@ -95,7 +143,7 @@ export default function App() {
   };
 
   const handleDeleteKey = async (id: string) => {
-    await fetch(`${apiUrl.replace(/\/$/, '')}/v1/admin/keys/${id}`, {
+    await fetch(`/api/proxy?path=${encodeURIComponent(`/v1/admin/keys/${id}`)}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -115,15 +163,33 @@ export default function App() {
           </div>
           {error && <div className="rounded-lg bg-red-100 px-3 py-2 text-xs text-red-700">{error}</div>}
           <div className="space-y-1">
-            <label className="text-xs font-medium">License API URL</label>
-            <input value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" required />
+            <label className="text-xs font-medium">Username</label>
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+              required
+              autoFocus
+            />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium">Admin API Token</label>
-            <input type="password" value={token} onChange={(e) => setToken(e.target.value)} className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" required />
+            <label className="text-xs font-medium">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+              required
+            />
           </div>
-          <button type="submit" className="w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-medium text-white cursor-pointer">
-            Sign In to Central Admin
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-medium text-white cursor-pointer disabled:opacity-60"
+          >
+            {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
       </div>
@@ -141,11 +207,18 @@ export default function App() {
           <button onClick={() => void loadOverview()} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs cursor-pointer">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </button>
-          <button onClick={() => { sessionStorage.removeItem('admin_token'); setSignedIn(false); }} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs cursor-pointer">
+          <button onClick={() => { sessionStorage.removeItem('admin_session'); setToken(''); setSignedIn(false); }} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs cursor-pointer">
             <LogOut className="h-3.5 w-3.5" /> Sign Out
           </button>
         </div>
       </header>
+
+      {apiNotice && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>{apiNotice}</div>
+        </div>
+      )}
 
       {error && <div className="rounded-xl bg-red-100 px-4 py-2 text-xs text-red-700">{error}</div>}
 
