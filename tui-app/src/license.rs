@@ -26,7 +26,7 @@ pub fn default_api_url() -> String {
     std::env::var("UNIVERSAL_SHOP_LICENSE_API")
         .ok()
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "http://127.0.0.1:8787".to_string())
+        .unwrap_or_else(|| "https://universal-shop-license-api.malikkhubaib702.workers.dev".to_string())
 }
 
 pub fn is_offline_grace_valid(ent: &LicenseEntitlement) -> bool {
