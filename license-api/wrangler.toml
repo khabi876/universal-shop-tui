@@ -1,0 +1,16 @@
+name = "universal-shop-license-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+OFFLINE_GRACE_DAYS = "7"
+
+# Attach your free Cloudflare D1 database after approval:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "universal-shop-licenses"
+# database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Set secrets via `wrangler secret put` (NEVER commit secrets):
+# - ADMIN_API_TOKEN
+# - ED25519_PRIVATE_KEY_HEX

@@ -1,4 +1,4 @@
-name: Build Windows Installer (Tauri 2)
+name: Build Standalone Windows TUI (.exe)
 
 on:
   push:
@@ -7,20 +7,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-windows:
+  build-standalone-exe:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -28,29 +22,28 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: './src-tauri -> target'
+          workspaces: './tui-app -> target'
 
-      - name: Install frontend dependencies
-        run: npm ci
+      - name: Run Rust unit & SQLite tests
+        working-directory: tui-app
+        run: cargo test
 
-      - name: Typecheck & Unit/SQLite Tests
+      - name: Build standalone universal-shop-tui.exe
+        working-directory: tui-app
+        run: cargo build --release
+
+      - name: Prepare portable package & checksum
+        shell: pwsh
         run: |
-          npm run typecheck
-          npm test
+          New-Item -ItemType Directory -Force -Path release-pkg | Out-Null
+          Copy-Item tui-app/target/release/universal-shop-tui.exe release-pkg/universal-shop-tui.exe
+          Copy-Item docs/distribution-method-b.md release-pkg/README.txt
+          $hash = (Get-FileHash release-pkg/universal-shop-tui.exe -Algorithm SHA256).Hash
+          Set-Content -Path release-pkg/SHA256SUMS.txt -Value "$hash  universal-shop-tui.exe"
 
-      - name: Build Windows NSIS & MSI Installer
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectPath: .
-          args: --bundles nsis,msi
-
-      - name: Upload Windows Installer Artifacts
+      - name: Upload standalone Windows executable
         uses: actions/upload-artifact@v4
         with:
-          name: Universal-Shop-TUI-Windows
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
+          name: Universal-Shop-TUI-Standalone-Windows
+          path: release-pkg/
           if-no-files-found: error
