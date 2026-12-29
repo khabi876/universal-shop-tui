@@ -237,8 +237,8 @@ impl App {
         let mode = self.input_mode.clone();
         match mode {
             InputMode::AddProduct => {
-                let name = self.form_fields[0].trim();
-                let sku = self.form_fields[1].trim();
+                let name = self.form_fields[0].trim().to_string();
+                let sku = self.form_fields[1].trim().to_string();
                 let price = parse_minor(&self.form_fields[2]);
                 let qty = self.form_fields[3].trim().parse::<i64>().unwrap_or(0);
                 if name.is_empty() || sku.is_empty() {
@@ -247,7 +247,7 @@ impl App {
                 }
                 match price {
                     Ok(price_minor) => {
-                        match self.db.add_product(name, sku, sku, 0, price_minor, qty, 5) {
+                        match self.db.add_product(&name, &sku, &sku, 0, price_minor, qty, 5) {
                             Ok(_) => {
                                 self.refresh_all();
                                 self.set_ok(format!("Added product '{name}' ({sku})."));
@@ -260,7 +260,7 @@ impl App {
                 }
             }
             InputMode::NewSale => {
-                let code = self.form_fields[0].trim();
+                let code = self.form_fields[0].trim().to_string();
                 let qty = self.form_fields[1].trim().parse::<i64>().unwrap_or(1);
                 let method = if self.form_fields[2].trim().eq_ignore_ascii_case("udhaar") {
                     "udhaar"
@@ -268,11 +268,11 @@ impl App {
                     "cash"
                 };
                 let cid = if method == "udhaar" {
-                    self.customers.get(self.selected_idx).map(|c| c.id.as_str())
+                    self.customers.get(self.selected_idx).map(|c| c.id.clone())
                 } else {
                     None
                 };
-                match self.db.record_sale_single(code, qty, cid, method) {
+                match self.db.record_sale_single(&code, qty, cid.as_deref(), method) {
                     Ok((receipt, _)) => {
                         self.refresh_all();
                         self.set_ok(format!("Sale completed: {receipt}"));
@@ -282,13 +282,13 @@ impl App {
                 }
             }
             InputMode::AddCustomer => {
-                let name = self.form_fields[0].trim();
-                let phone = self.form_fields[1].trim();
+                let name = self.form_fields[0].trim().to_string();
+                let phone = self.form_fields[1].trim().to_string();
                 if name.is_empty() {
                     self.set_err("Customer name is required.");
                     return;
                 }
-                match self.db.add_customer(name, phone) {
+                match self.db.add_customer(&name, &phone) {
                     Ok(_) => {
                         self.refresh_all();
                         self.set_ok(format!("Added customer '{name}'."));
@@ -316,13 +316,13 @@ impl App {
                 }
             }
             InputMode::AddSupplier => {
-                let name = self.form_fields[0].trim();
-                let phone = self.form_fields[1].trim();
+                let name = self.form_fields[0].trim().to_string();
+                let phone = self.form_fields[1].trim().to_string();
                 if name.is_empty() {
                     self.set_err("Supplier name is required.");
                     return;
                 }
-                match self.db.add_supplier(name, phone) {
+                match self.db.add_supplier(&name, &phone) {
                     Ok(_) => {
                         self.refresh_all();
                         self.set_ok(format!("Added supplier '{name}'."));

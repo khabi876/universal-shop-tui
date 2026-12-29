@@ -157,14 +157,14 @@ fn draw_main(frame: &mut Frame, app: &App, area: Rect) {
         Screen::Dashboard => {
             let m = &app.metrics;
             let rows = vec![
-                Row::new(vec!["Today's Sales", format_money(m.today_sales_minor, &cur), format!("{} tx", m.today_count)]),
-                Row::new(vec!["Total Revenue", format_money(m.revenue_minor, &cur), String::new()]),
-                Row::new(vec!["Gross Profit", format_money(m.gross_profit_minor, &cur), "Revenue - COGS".into()]),
-                Row::new(vec!["Expenses", format_money(m.expenses_minor, &cur), String::new()]),
-                Row::new(vec!["Net Profit", format_money(m.net_profit_minor, &cur), "Gross - Expenses".into()]),
-                Row::new(vec!["Products Active", m.total_products.to_string(), format!("{} low stock", m.low_stock_count)]),
-                Row::new(vec!["Inventory Cost Value", format_money(m.inventory_cost_minor, &cur), String::new()]),
-                Row::new(vec!["Udhaar Outstanding", format_money(m.udhaar_minor, &cur), String::new()]),
+                Row::new(vec!["Today's Sales".to_string(), format_money(m.today_sales_minor, &cur), format!("{} tx", m.today_count)]),
+                Row::new(vec!["Total Revenue".to_string(), format_money(m.revenue_minor, &cur), String::new()]),
+                Row::new(vec!["Gross Profit".to_string(), format_money(m.gross_profit_minor, &cur), "Revenue - COGS".into()]),
+                Row::new(vec!["Expenses".to_string(), format_money(m.expenses_minor, &cur), String::new()]),
+                Row::new(vec!["Net Profit".to_string(), format_money(m.net_profit_minor, &cur), "Gross - Expenses".into()]),
+                Row::new(vec!["Products Active".to_string(), m.total_products.to_string(), format!("{} low stock", m.low_stock_count)]),
+                Row::new(vec!["Inventory Cost Value".to_string(), format_money(m.inventory_cost_minor, &cur), String::new()]),
+                Row::new(vec!["Udhaar Outstanding".to_string(), format_money(m.udhaar_minor, &cur), String::new()]),
             ];
             let table = Table::new(
                 rows,
