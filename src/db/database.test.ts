@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { createInMemoryTestDb } from '@/db/client';
+import { createInMemoryTestDb, splitSqlStatements } from '@/db/client';
+import { MIGRATION_001_INITIAL } from '@/db/migrations/001_initial';
 import { checkIntegrity } from '@/db/migrate';
 import type { DbClient } from '@/db/types';
 import {
@@ -34,6 +35,12 @@ describe('Universal Shop TUI — Full SQLite Integration Suite', () => {
 
   beforeEach(async () => {
     db = await createInMemoryTestDb();
+  });
+
+  it('splitSqlStatements preserves every CREATE TABLE after leading -- comments', () => {
+    const stmts = splitSqlStatements(MIGRATION_001_INITIAL.sql);
+    const createTables = stmts.filter((s) => /^CREATE TABLE/i.test(s));
+    expect(createTables.length).toBeGreaterThanOrEqual(31);
   });
 
   it('passes SQLite PRAGMA integrity_check and creates all 31 tables', async () => {

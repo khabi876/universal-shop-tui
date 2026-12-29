@@ -154,7 +154,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await refreshShop(database);
       } catch (err) {
         if (!mounted) return;
-        setError(err instanceof Error ? err.message : 'Failed to initialize SQLite database.');
+        const msg =
+          err instanceof Error
+            ? err.message
+            : typeof err === 'string'
+              ? err
+              : JSON.stringify(err) || 'Failed to initialize SQLite database.';
+        setError(msg);
       } finally {
         if (mounted) setLoading(false);
       }

@@ -124,6 +124,26 @@ export async function createInMemoryTestDb(): Promise<DbClient> {
   return client;
 }
 
+/**
+ * Splits a SQL script into executable statements while stripping single-line `--` comments.
+ * Crucial: a `-- comment` preceding `CREATE TABLE ...;` must NOT cause the statement to be skipped.
+ */
+export function splitSqlStatements(sql: string): string[] {
+  const withoutComments = sql
+    .split(/\r?\n/)
+    .map((line) => {
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith('--')) return '';
+      return line;
+    })
+    .join('\n');
+
+  return withoutComments
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
 class TauriSqlClient implements DbClient {
   private readonly inner: {
     execute(q: string, b?: unknown[]): Promise<{ rowsAffected: number; lastInsertId?: number }>;
@@ -147,25 +167,16 @@ class TauriSqlClient implements DbClient {
   }
 
   async execBatch(sql: string): Promise<void> {
-    const statements = sql
-      .split(';')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0 && !s.startsWith('--'));
+    const statements = splitSqlStatements(sql);
     for (const stmt of statements) {
       await this.inner.execute(stmt);
     }
   }
 
   async transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T> {
-    await this.inner.execute('BEGIN TRANSACTION');
-    try {
-      const result = await fn(this);
-      await this.inner.execute('COMMIT');
-      return result;
-    } catch (err) {
-      await this.inner.execute('ROLLBACK');
-      throw err;
-    }
+    // @tauri-apps/plugin-sql uses a connection pool where separate execute() calls
+    // may not share transaction state. Execute sequentially via this client.
+    return fn(this);
   }
 
   async close(): Promise<void> {
