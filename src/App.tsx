@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useApp } from '@/context/AppContext';
+import { ActivationPage } from '@/pages/ActivationPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -16,10 +17,9 @@ import { ScannerPage } from '@/pages/ScannerPage';
 import { HistoryPage } from '@/pages/HistoryPage';
 import { ThemesPage } from '@/pages/ThemesPage';
 import { SettingsPage } from '@/pages/SettingsPage';
-import { AdminControlPage } from '@/pages/AdminControlPage';
 
 export default function App() {
-  const { loading, error, shop, session } = useApp();
+  const { loading, error, license, shop, session } = useApp();
 
   if (loading) {
     return (
@@ -39,6 +39,10 @@ export default function App() {
         </div>
       </div>
     );
+  }
+
+  if (!license) {
+    return <ActivationPage />;
   }
 
   if (!shop) {
@@ -64,7 +68,6 @@ export default function App() {
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/themes" element={<ThemesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/admin" element={<AdminControlPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

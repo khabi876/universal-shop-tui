@@ -159,17 +159,6 @@ export const APP_MODULES: AppModuleDefinition[] = [
     milestone: 12,
     defaultEnabled: true,
   },
-  {
-    id: 'admin',
-    path: '/admin',
-    label: 'Admin Control',
-    shortDescription: 'Registered shops, activation keys, terminal limits, revocation, and sync overview.',
-    icon: 'ShieldCheck',
-    group: 'system',
-    milestone: 9,
-    defaultEnabled: true,
-    adminOnly: true,
-  },
 ];
 
 export const MODULE_GROUPS: Array<{ id: AppModuleDefinition['group']; label: string }> = [

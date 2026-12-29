@@ -54,7 +54,7 @@ describe('AppShell, navigation, theme, and command palette', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  it('renders navigation for all 12 modules plus Admin Control', () => {
+  it('renders navigation for all 12 shop modules', () => {
     renderShell();
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sales / POS' })).toBeInTheDocument();
@@ -68,7 +68,6 @@ describe('AppShell, navigation, theme, and command palette', () => {
     expect(screen.getByRole('link', { name: 'History & Audit' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Themes' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Admin Control' })).toBeInTheDocument();
   });
 
   it('collapses and expands the sidebar', () => {
